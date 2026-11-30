@@ -6,6 +6,7 @@
 <title>러닝 캘린더</title>
 <!-- Pretendard: 배포(GitHub Pages 등) 환경에서 적용됩니다. 미리보기처럼 외부 CDN이 막힌 곳에서는 Noto Sans KR로 대체됩니다. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -212,7 +213,7 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
 #confDlg{width:min(300px,calc(100vw - 32px));border-radius:18px;text-align:center}
 .cbody{padding:20px 20px 16px}
 .cbody b{font-size:17px}
-.cbody p{margin:6px 0 0;font-size:13px;color:var(--sub)}
+.cbody p{margin:6px 0 0;font-size:13px;color:var(--sub);white-space:pre-line}
 .cbtns{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
 .cbtns button{height:48px;border:0;background:none;font-weight:600;color:var(--accent-ink)}
 .cbtns button+button{border-left:1px solid var(--line);color:var(--danger);font-weight:700}
@@ -471,13 +472,20 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
     return {runs:runs,plan:p.entries,shoes:shoes};
   }
   function load(){try{var s=localStorage.getItem(STORE);if(s)return JSON.parse(s)}catch(e){}return null}
-  function save(){try{localStorage.setItem(STORE,JSON.stringify(state));return true}catch(e){return false}}
+  var sync=null;
+  function save(keep){
+    if(!keep)state.updatedAt=Date.now();
+    var ok=true;try{localStorage.setItem(STORE,JSON.stringify(state))}catch(e){ok=false}
+    if(!keep&&sync&&sync.on)scheduleSync();
+    return ok;
+  }
   state=load()||seed();
   function ensure(){
     if(!state.profile)state.profile={name:'',photo:''};
     if(!state.theme)state.theme={accent:'deep',mode:'system'};
     if(!/^(deep|plum|caramel|olive|cream|black)$/.test(state.theme.accent))state.theme.accent='deep';
     if(typeof state.hero!=='string')state.hero='';
+    if(typeof state.updatedAt!=='number')state.updatedAt=0;
   }
   ensure();
 
@@ -726,8 +734,9 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
   };
 
   /* 확인창 */
-  function askConfirm(t,m,ok,cb){$('confT').textContent=t;$('confM').textContent=m;$('confYes').textContent=ok;confCb=cb;$('confDlg').showModal()}
-  $('confNo').onclick=function(){$('confDlg').close()};
+  var confNoCb=null;
+  function askConfirm(t,m,ok,cb,noLabel,noCb){$('confT').textContent=t;$('confM').textContent=m;$('confYes').textContent=ok;$('confNo').textContent=noLabel||'취소';confCb=cb;confNoCb=noCb||null;$('confDlg').showModal()}
+  $('confNo').onclick=function(){$('confDlg').close();if(confNoCb)confNoCb()};
   $('confYes').onclick=function(){$('confDlg').close();if(confCb)confCb()};
 
   /* 설정 화면 */
@@ -753,6 +762,7 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
       var tot=Math.round((s.base||0)+(km[s.id]||0));
       return '<div class="srow"><div class="thumb"'+(s.photo?' style="background-image:url(\''+s.photo+'\')"':'')+'>'+(s.photo?'':ICON_IMG)+'</div><div class="m"><b>'+esc(s.name)+'</b><span class="num">누적 '+tot+' km</span></div><button type="button" class="sdel" data-del="'+s.id+'" aria-label="'+esc(s.name)+' 삭제">삭제</button></div>';
     }).join('')+'<button type="button" class="linkrow add" id="addShoeBtn"><i>+</i>러닝화 등록</button></div></div>';
+    h+='<div class="sec"><div class="t">구글 동기화</div><div class="grp list">'+(sync.on?'<button type="button" class="linkrow" id="syncNowBtn">지금 동기화<span id="syncStatus" style="color:var(--sub);font-size:13px;font-weight:400">'+esc(syncText())+'</span></button><button type="button" class="linkrow red" id="syncOff">연결 해제</button>':'<button type="button" class="linkrow" id="syncOn">구글 계정으로 연결<span style="color:var(--sub)">›</span></button>')+'</div><div class="note" style="margin:8px 12px 0">기록이 내 구글 드라이브의 앱 전용 폴더에 저장되어 PC와 폰에서 같이 볼 수 있습니다. 연결을 해제해도 드라이브의 파일은 남습니다.</div></div>';
     h+='<div class="sec"><div class="t">데이터</div><div class="grp list"><button type="button" class="linkrow" id="goBackup">백업 · 복원<span style="color:var(--sub)">›</span></button><button type="button" class="linkrow red" id="resetRuns">기록 초기화</button></div><div class="note" style="margin:8px 12px 0">기록 초기화는 입력한 러닝 기록과 훈련계획을 모두 지웁니다. 러닝화와 프로필은 유지됩니다. 먼저 백업을 권장합니다.</div></div>';
     b.innerHTML=h;setAvatar($('setAv'));
   }
@@ -786,6 +796,9 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
       if(!save())toast('저장 공간이 부족합니다. 사진을 줄이거나 백업 후 정리해 주세요');else toast('러닝화를 등록했습니다');
       setView='main';renderAll();renderSet();
     }
+    else if(id==='syncOn')connectG();
+    else if(id==='syncNowBtn')syncNow(true);
+    else if(id==='syncOff')disconnectG();
     else if(id==='goBackup'){$('setDlg').close();$('openBackup').click()}
     else if(id==='resetRuns'){
       askConfirm('기록을 초기화할까요?','러닝 기록과 훈련계획이 모두 삭제되며 되돌릴 수 없습니다. 러닝화와 프로필은 유지됩니다.','초기화',function(){
@@ -799,6 +812,95 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
   if(window.matchMedia)try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(state.theme.mode==='system')applyTheme()})}catch(e){}
 
   applyTheme();renderHero();
+  /* ---------- 구글 드라이브 동기화 (앱 전용 폴더에 JSON 1개) ---------- */
+  var G_CLIENT='368952825871-b13n0f8707r34v26l7495710f0e3mhnk.apps.googleusercontent.com';
+  var G_SCOPE='https://www.googleapis.com/auth/drive.appdata';
+  var G_FILE='runlog-backup.json',G_API='https://www.googleapis.com/drive/v3/files';
+  var SYNC_KEY='runlog.sync';
+  sync=(function(){try{return JSON.parse(localStorage.getItem(SYNC_KEY))||{}}catch(e){return {}}})();
+  var tok={v:'',exp:0},tokClient=null,tokCb=null,syncing=false,syncMsg='',syncTimer=null;
+  function saveSync(){try{localStorage.setItem(SYNC_KEY,JSON.stringify(sync))}catch(e){}}
+  function stamp(ms){if(!ms)return '기록 없음';var d=new Date(ms);return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+  function syncText(){return syncMsg||(sync.last?'마지막 동기화 '+stamp(sync.last):'아직 동기화 전')}
+  function setSyncMsg(m){syncMsg=m;var el=$('syncStatus');if(el)el.textContent=syncText()}
+
+  function waitLib(cb,n){if(window.google&&google.accounts&&google.accounts.oauth2)return cb(true);if(n>20)return cb(false);setTimeout(function(){waitLib(cb,n+1)},400)}
+  function getToken(interactive,cb){
+    if(tok.v&&Date.now()<tok.exp-60000)return cb(null);
+    waitLib(function(ok){
+      if(!ok)return cb('lib');
+      if(!tokClient)tokClient=google.accounts.oauth2.initTokenClient({client_id:G_CLIENT,scope:G_SCOPE,callback:function(r){
+        var f=tokCb;tokCb=null;if(!f)return;
+        if(r&&r.access_token){tok.v=r.access_token;tok.exp=Date.now()+(+r.expires_in||3600)*1000;f(null)}else f((r&&r.error)||'denied');
+      },error_callback:function(e){var f=tokCb;tokCb=null;if(f)f((e&&e.type)||'popup')}});
+      tokCb=cb;tokClient.requestAccessToken({prompt:interactive?'':'none'});
+    },0);
+  }
+  function hdr(extra){var h={Authorization:'Bearer '+tok.v};if(extra)for(var k in extra)h[k]=extra[k];return h}
+  function chk(r){if(r.status===401){tok.v='';throw new Error('auth')}if(!r.ok)throw new Error('http '+r.status);return r}
+  function validRemote(o){return o&&typeof o.runs==='object'&&typeof o.plan==='object'&&Array.isArray(o.shoes)}
+  function markSynced(){sync.base=state.updatedAt||0;sync.last=Date.now();saveSync();setSyncMsg('')}
+
+  function upload(fid,manual){
+    var body=JSON.stringify(state),p;
+    if(fid)p=fetch('https://www.googleapis.com/upload/drive/v3/files/'+fid+'?uploadType=media',{method:'PATCH',headers:hdr({'Content-Type':'application/json'}),body:body});
+    else{
+      var bd='rl'+Date.now();
+      var mp='--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:G_FILE,parents:['appDataFolder']})+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--';
+      p=fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:hdr({'Content-Type':'multipart/related; boundary='+bd}),body:mp});
+    }
+    return p.then(chk).then(function(){markSynced();if(manual)toast('구글 드라이브에 저장했습니다')});
+  }
+  function applyRemote(rem){
+    state=rem;ensure();save(true);markSynced();
+    var ks=Object.keys(state.runs).sort();sel=ks.length?ks[ks.length-1]:TODAY;
+    var d=parseKey(sel);view.y=d.getFullYear();view.m=d.getMonth();
+    applyTheme();renderHero();renderAll();if($('setDlg').open)renderSet();
+    toast('구글 드라이브의 기록을 불러왔습니다');
+  }
+  function conflict(fid,rem){
+    var nl=Object.keys(state.runs).length,nr=Object.keys(rem.runs).length;
+    askConfirm('두 기록이 서로 다릅니다','이 기기: 러닝 '+nl+'건 · 수정 '+stamp(state.updatedAt)+'\n구글 드라이브: 러닝 '+nr+'건 · 수정 '+stamp(rem.updatedAt)+'\n어느 쪽을 사용할까요? 선택하지 않은 쪽은 덮어써집니다.','드라이브 우선',function(){applyRemote(rem)},'이 기기 우선',function(){
+      getToken(true,function(err){if(err)return;upload(fid,true).catch(function(){toast('저장하지 못했습니다')})});
+    });
+  }
+  function decide(fid,rem,manual){
+    if(!validRemote(rem))throw new Error('format');
+    var first=sync.base==null,base=sync.base||0,lu=state.updatedAt||0,ru=rem.updatedAt||0,lc=lu!==base,rc=ru!==base;
+    if(first){if(lu===ru){markSynced();if(manual)toast('이미 최신입니다')}else conflict(fid,rem)}
+    else if(lc&&rc)conflict(fid,rem);
+    else if(lc)return upload(fid,manual);
+    else if(rc)applyRemote(rem);
+    else{markSynced();if(manual)toast('이미 최신입니다')}
+  }
+  function syncNow(manual){
+    if(syncing||!sync.on)return;
+    syncing=true;setSyncMsg('동기화 중…');
+    getToken(manual,function(err){
+      if(err){syncing=false;setSyncMsg('다시 연결 필요 · 지금 동기화를 눌러 주세요');if(manual)toast('구글 연결을 완료하지 못했습니다');return}
+      fetch(G_API+'?spaces=appDataFolder&q='+encodeURIComponent("name='"+G_FILE+"'")+'&fields=files(id)',{headers:hdr()}).then(chk).then(function(r){return r.json()}).then(function(j){
+        var f=j.files&&j.files[0];
+        if(!f)return upload(null,manual);
+        return fetch(G_API+'/'+f.id+'?alt=media',{headers:hdr()}).then(chk).then(function(r){return r.json()}).then(function(rem){return decide(f.id,rem,manual)});
+      }).catch(function(e){
+        setSyncMsg(e&&e.message==='auth'?'다시 연결 필요 · 지금 동기화를 눌러 주세요':'동기화 실패 · 잠시 후 다시 시도해 주세요');
+        if(manual)toast('동기화하지 못했습니다');
+      }).then(function(){syncing=false;if(syncMsg==='동기화 중…')setSyncMsg('')});
+    });
+  }
+  function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(function(){syncNow(false)},3000)}
+  function connectG(){
+    getToken(true,function(err){
+      if(err){toast('구글 연결을 완료하지 못했습니다');return}
+      sync.on=true;delete sync.base;saveSync();renderSet();syncNow(true);
+    });
+  }
+  function disconnectG(){
+    try{if(tok.v&&window.google)google.accounts.oauth2.revoke(tok.v,function(){})}catch(e){}
+    tok={v:'',exp:0};sync={};saveSync();setSyncMsg('');renderSet();toast('구글 연결을 해제했습니다');
+  }
+  if(sync.on)setTimeout(function(){syncNow(false)},1200);
+
   renderAll();
 })();
 </script>
