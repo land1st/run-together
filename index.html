@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>러닝 캘린더</title>
+<title>Run Log</title>
+<meta name="theme-color" content="#007aff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Run Log">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <!-- Pretendard: 배포(GitHub Pages 등) 환경에서 적용됩니다. 미리보기처럼 외부 CDN이 막힌 곳에서는 Noto Sans KR로 대체됩니다. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -133,7 +141,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em}
 .addshoe .inp input{font-size:14px}
 .addshoe .btn{box-shadow:none;background:var(--fill);padding:0 12px}
 .note{font-size:11.5px;color:var(--sub);margin-top:8px}
-.foot{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);padding-top:4px}
+.foot{grid-column:1/-1;display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);padding-top:4px}
 .foot button{border:0;background:none;color:var(--sub);text-decoration:underline;padding:0}
 
 dialog{border:0;border-radius:20px;padding:0;width:min(560px,calc(100vw - 32px));background:var(--card);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -176,6 +184,19 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
 .hbtn.av:hover{background-color:#fff;filter:brightness(.95)}
 .hero-quote{margin:0;text-wrap:balance;font-size:clamp(26px,3.6vw,44px);line-height:1.15;font-weight:700;letter-spacing:-.02em;text-shadow:0 1px 12px rgba(0,0,0,.35)}
 
+/* 온보딩 */
+#onbDlg{width:min(440px,calc(100vw - 32px));border-radius:28px}
+.onb-in{padding:36px 28px 24px;text-align:center}
+.onb-ic{width:96px;height:96px;border-radius:26px;margin:4px auto 22px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent)}
+.onb-in h2{margin:0 0 10px;font-size:26px;font-weight:700;letter-spacing:-.02em}
+.onb-in p{margin:0 0 24px;color:var(--sub);font-size:15px;line-height:1.55}
+.onb-dots{display:flex;justify-content:center;gap:7px;margin:0 0 20px}
+.onb-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.onb-dots i.on{background:var(--accent);width:20px;border-radius:4px}
+.onb-nav{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.onb-nav .primary{min-width:120px;padding:12px 20px}
+.onb-btns{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.onb-btns .btn{padding:13px;box-shadow:none}
 /* 설정 */
 #setDlg{background:var(--bg)}
 .sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
@@ -188,7 +209,7 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
 .avatar{position:relative;width:76px;height:76px;flex:none}
 .avatar .img{width:100%;height:100%;border-radius:50%;background:#c7c7cc center/cover no-repeat;color:#fff;display:grid;place-items:center;font-size:30px;font-weight:700}
 .avatar .cam{position:absolute;right:-4px;bottom:-4px;width:32px;height:32px;border-radius:50%;background:var(--accent);border:2px solid var(--card);display:grid;place-items:center;padding:0;color:var(--on-accent)}
-.sw{display:flex;justify-content:space-between;gap:8px;padding:4px 2px}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));justify-items:center;gap:12px;padding:4px 2px}
 .sw button{flex:none;width:40px;height:40px;aspect-ratio:1/1;border:0;border-radius:50%;padding:0;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(128,128,128,.28);transition:box-shadow .15s}
 .sw button[aria-pressed="true"]{box-shadow:inset 0 0 0 1px rgba(128,128,128,.28),0 0 0 3px var(--card),0 0 0 5px var(--c)}
 .sw button svg{opacity:0}
@@ -304,7 +325,6 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
   </aside>
 
   <footer class="foot">
-    <span>입력한 기록은 이 브라우저에만 저장됩니다. 기기를 바꾸기 전에 백업 · 복원에서 내보내 주세요. 현재 화면은 샘플 데이터입니다.</span>
     <button id="reset">샘플 데이터로 되돌리기</button>
   </footer>
 </div>
@@ -385,6 +405,7 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
   <div class="cbody"><b id="confT"></b><p id="confM"></p></div>
   <div class="cbtns"><button type="button" id="confNo">취소</button><button type="button" id="confYes">확인</button></div>
 </dialog>
+<dialog id="onbDlg"><div class="onb-in" id="onbBody"></div></dialog>
 <input type="file" id="imgPick" accept="image/*" hidden>
 <div class="toast" id="toast" role="status"></div>
 
@@ -479,11 +500,13 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
     if(!keep&&sync&&sync.on)scheduleSync();
     return ok;
   }
+  var firstRun=!load();
   state=load()||seed();
   function ensure(){
     if(!state.profile)state.profile={name:'',photo:''};
-    if(!state.theme)state.theme={accent:'deep',mode:'system'};
-    if(!/^(deep|plum|caramel|olive|cream|black)$/.test(state.theme.accent))state.theme.accent='deep';
+    if(!state.theme)state.theme={accent:'blue',mode:'system'};
+    if(!/^(blue|deep|plum|caramel|olive|cream|black)$/.test(state.theme.accent))state.theme.accent='blue';
+    if(state.theme.v!==2){if(state.theme.accent==='deep')state.theme.accent='blue';state.theme.v=2};
     if(typeof state.hero!=='string')state.hero='';
     if(typeof state.updatedAt!=='number')state.updatedAt=0;
   }
@@ -686,7 +709,7 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
   $('bkFile').onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){importJson(String(rd.result))};rd.readAsText(f)};
 
   /* ---------- 설정 · 프로필 · 테마 ---------- */
-  var ACCENTS=[{k:'deep',n:'딥 올리브',c:'#403f2d',ink:'#403f2d',oc:'#ffffff',d:'#a9a884',od:'#1b1a10'},{k:'plum',n:'플럼',c:'#744464',ink:'#744464',oc:'#ffffff',d:'#c58bb4',od:'#1f1019'},{k:'caramel',n:'카라멜',c:'#ae7e50',ink:'#8a5a2b',oc:'#1f150a',d:'#d9a874',od:'#1f150a'},{k:'olive',n:'올리브',c:'#76744d',ink:'#5f5d3a',oc:'#ffffff',d:'#b5b27f',od:'#1b1a10'},{k:'cream',n:'크림 옐로우',c:'#cfcc7f',ink:'#7a7712',oc:'#25240f',d:'#cfcc7f',od:'#25240f'},{k:'black',n:'블랙',c:'#111111',ink:'#111111',oc:'#ffffff',d:'#f5f5f7',od:'#111111'}];
+  var ACCENTS=[{k:'blue',n:'블루',c:'#007aff',ink:'#007aff',oc:'#ffffff',d:'#0a84ff',od:'#ffffff'},{k:'deep',n:'딥 올리브',c:'#403f2d',ink:'#403f2d',oc:'#ffffff',d:'#a9a884',od:'#1b1a10'},{k:'plum',n:'플럼',c:'#744464',ink:'#744464',oc:'#ffffff',d:'#c58bb4',od:'#1f1019'},{k:'caramel',n:'카라멜',c:'#ae7e50',ink:'#8a5a2b',oc:'#1f150a',d:'#d9a874',od:'#1f150a'},{k:'olive',n:'올리브',c:'#76744d',ink:'#5f5d3a',oc:'#ffffff',d:'#b5b27f',od:'#1b1a10'},{k:'cream',n:'크림 옐로우',c:'#cfcc7f',ink:'#7a7712',oc:'#25240f',d:'#cfcc7f',od:'#25240f'},{k:'black',n:'블랙',c:'#111111',ink:'#111111',oc:'#ffffff',d:'#f5f5f7',od:'#111111'}];
   var ICON_CAM='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
   var ICON_IMG='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>';
   var setView='main',draft=null,imgJob=null,confCb=null;
@@ -764,6 +787,8 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
     }).join('')+'<button type="button" class="linkrow add" id="addShoeBtn"><i>+</i>러닝화 등록</button></div></div>';
     h+='<div class="sec"><div class="t">구글 동기화</div><div class="grp list">'+(sync.on?'<button type="button" class="linkrow" id="syncNowBtn">지금 동기화<span id="syncStatus" style="color:var(--sub);font-size:13px;font-weight:400">'+esc(syncText())+'</span></button><button type="button" class="linkrow red" id="syncOff">연결 해제</button>':'<button type="button" class="linkrow" id="syncOn">구글 계정으로 연결<span style="color:var(--sub)">›</span></button>')+'</div><div class="note" style="margin:8px 12px 0">기록이 내 구글 드라이브의 앱 전용 폴더에 저장되어 PC와 폰에서 같이 볼 수 있습니다. 연결을 해제해도 드라이브의 파일은 남습니다.</div></div>';
     h+='<div class="sec"><div class="t">데이터</div><div class="grp list"><button type="button" class="linkrow" id="goBackup">백업 · 복원<span style="color:var(--sub)">›</span></button><button type="button" class="linkrow red" id="resetRuns">기록 초기화</button></div><div class="note" style="margin:8px 12px 0">기록 초기화는 입력한 러닝 기록과 훈련계획을 모두 지웁니다. 러닝화와 프로필은 유지됩니다. 먼저 백업을 권장합니다.</div></div>';
+    h+='<div class="sec"><div class="t">앱</div><div class="grp list"><button type="button" class="linkrow" id="shareApp">앱 공유<span style="color:var(--sub)">›</span></button><button type="button" class="linkrow" id="replayOnb">Run Log 소개 다시 보기<span style="color:var(--sub)">›</span></button></div></div>';
+    h+='<div class="note" style="text-align:center;margin:26px 0 2px">Run Log<br>© 2026 land1st · Built with Claude</div>';
     b.innerHTML=h;setAvatar($('setAv'));
   }
   $('setBody').addEventListener('input',function(e){
@@ -796,6 +821,8 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
       if(!save())toast('저장 공간이 부족합니다. 사진을 줄이거나 백업 후 정리해 주세요');else toast('러닝화를 등록했습니다');
       setView='main';renderAll();renderSet();
     }
+    else if(id==='shareApp')shareApp();
+    else if(id==='replayOnb'){$('setDlg').close();openOnb()}
     else if(id==='syncOn')connectG();
     else if(id==='syncNowBtn')syncNow(true);
     else if(id==='syncOff')disconnectG();
@@ -812,6 +839,56 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
   if(window.matchMedia)try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(state.theme.mode==='system')applyTheme()})}catch(e){}
 
   applyTheme();renderHero();
+  /* ---------- 온보딩 · 앱 공유 ---------- */
+  var ONB_KEY='runlog.onb',onbStep=0,onbName='';
+  var ONB_ICONS=[
+    '<svg width="52" height="52" viewBox="958 184 70 86" fill="none" stroke="currentColor" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="1000" cy="196" r="9" fill="currentColor"/><path d="M1000 207 L993 235"/><path d="M999 213 L1011 222 L1019 213"/><path d="M999 213 L988 220 L981 232"/><path d="M993 235 L1006 246 L1004 262"/><path d="M993 235 L978 248 L967 242"/></svg>',
+    '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/><path d="M8 14.5h3M13 14.5h3M8 17.5h3"/></svg>',
+    '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>'
+  ];
+  var ONB=[
+    {t:'Run Log',d:'매일의 러닝을 기록하고,<br>대회까지의 훈련을 한눈에 확인하세요.'},
+    {t:'날짜를 눌러 바로 기록',d:'거리와 시간만 넣으면 페이스가 자동으로 계산되고,<br>주간·월간 합계가 캘린더에 정리됩니다.'},
+    {t:'훈련계획 자동 입력',d:'5K부터 풀코스까지 목표 대회와 러닝 요일만 고르면<br>주간 거리와 매일의 훈련이 채워집니다.'}
+  ];
+  function renderOnb(){
+    var b=$('onbBody'),h='';
+    if(onbStep<3){
+      h='<div class="onb-ic">'+ONB_ICONS[onbStep]+'</div><h2>'+ONB[onbStep].t+'</h2><p>'+ONB[onbStep].d+'</p>';
+    }else{
+      h='<div class="onb-ic">'+ONB_ICONS[0]+'</div><h2>시작해 볼까요?</h2><p>부를 이름을 알려주세요. 나중에 설정에서 바꿀 수 있습니다.</p>'+
+        '<div class="field" style="text-align:left;margin:4px 0 18px"><label for="onbName">이름</label><div class="inp"><input id="onbName" type="text" maxlength="20" placeholder="이름" value="'+esc(onbName)+'"></div></div>'+
+        '<div class="onb-btns"><button type="button" class="btn primary" id="onbFresh">빈 기록으로 시작</button><button type="button" class="btn" id="onbSample" style="background:var(--fill);box-shadow:none">샘플 데이터로 둘러보기</button><button type="button" class="btn ghost" id="onbGoogle">구글 드라이브에서 불러오기</button></div>';
+    }
+    h+='<div class="onb-dots" aria-hidden="true">'+[0,1,2,3].map(function(i){return '<i'+(i===onbStep?' class="on"':'')+'></i>'}).join('')+'</div>';
+    if(onbStep<3)h+='<div class="onb-nav"><button type="button" class="btn ghost" id="onbSkip">건너뛰기</button><button type="button" class="btn primary" id="onbNext" autofocus>다음</button></div>';
+    b.innerHTML=h;
+  }
+  function openOnb(){onbStep=0;onbName=state.profile.name||'';renderOnb();$('onbDlg').showModal()}
+  function endOnb(){try{localStorage.setItem(ONB_KEY,'1')}catch(e){}if($('onbDlg').open)$('onbDlg').close()}
+  $('onbBody').addEventListener('input',function(e){if(e.target.id==='onbName')onbName=e.target.value});
+  $('onbBody').addEventListener('click',function(e){
+    var t=e.target.closest('button');if(!t)return;var id=t.id;
+    if(id==='onbNext'){onbStep++;renderOnb()}
+    else if(id==='onbSkip'){onbStep=3;renderOnb()}
+    else if(id==='onbFresh'||id==='onbSample'){
+      state.profile.name=(onbName||'').trim();
+      if(id==='onbFresh'){state.runs={};state.plan={};state.shoes=[];delete state.opts;sel=TODAY;view.y=today.getFullYear();view.m=today.getMonth()}
+      save();renderHero();renderAll();endOnb();
+      toast(id==='onbFresh'?'Run Log를 시작합니다':'샘플 데이터로 시작합니다');
+    }
+    else if(id==='onbGoogle'){endOnb();connectG()}
+  });
+  $('onbDlg').addEventListener('close',function(){try{localStorage.setItem(ONB_KEY,'1')}catch(e){}});
+  function shareApp(){
+    var url=location.protocol==='file:'?location.href:location.origin+location.pathname;
+    var data={title:'Run Log',text:'러닝 기록 · 훈련계획 캘린더 Run Log',url:url};
+    if(navigator.share){navigator.share(data).catch(function(){})}
+    else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(function(){toast('링크를 복사했습니다')},function(){toast(url)})}
+    else toast(url);
+  }
+  if(firstRun&&!(function(){try{return localStorage.getItem(ONB_KEY)}catch(e){return 1}})())setTimeout(openOnb,300);
+
   /* ---------- 구글 드라이브 동기화 (앱 전용 폴더에 JSON 1개) ---------- */
   var G_CLIENT='368952825871-b13n0f8707r34v26l7495710f0e3mhnk.apps.googleusercontent.com';
   var G_SCOPE='https://www.googleapis.com/auth/drive.appdata';
@@ -864,10 +941,11 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
       getToken(true,function(err){if(err)return;upload(fid,true).catch(function(){toast('저장하지 못했습니다')})});
     });
   }
+  function contentKey(o){return JSON.stringify([o.runs,o.plan,o.shoes,o.profile,o.theme,o.hero])}
   function decide(fid,rem,manual){
     if(!validRemote(rem))throw new Error('format');
     var first=sync.base==null,base=sync.base||0,lu=state.updatedAt||0,ru=rem.updatedAt||0,lc=lu!==base,rc=ru!==base;
-    if(first){if(lu===ru){markSynced();if(manual)toast('이미 최신입니다')}else conflict(fid,rem)}
+    if(first){if(contentKey(state)===contentKey(rem)){markSynced();if(manual)toast('이미 최신입니다')}else conflict(fid,rem)}
     else if(lc&&rc)conflict(fid,rem);
     else if(lc)return upload(fid,manual);
     else if(rc)applyRemote(rem);
@@ -883,7 +961,7 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
         if(!f)return upload(null,manual);
         return fetch(G_API+'/'+f.id+'?alt=media',{headers:hdr()}).then(chk).then(function(r){return r.json()}).then(function(rem){return decide(f.id,rem,manual)});
       }).catch(function(e){
-        setSyncMsg(e&&e.message==='auth'?'다시 연결 필요 · 지금 동기화를 눌러 주세요':'동기화 실패 · 잠시 후 다시 시도해 주세요');
+        setSyncMsg(e&&e.message==='auth'?'다시 연결 필요 · 지금 동기화를 눌러 주세요':'동기화 실패 ('+((e&&e.message)||'오류')+') · 다시 시도해 주세요');
         if(manual)toast('동기화하지 못했습니다');
       }).then(function(){syncing=false;if(syncMsg==='동기화 중…')setSyncMsg('')});
     });
