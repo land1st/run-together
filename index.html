@@ -25,6 +25,7 @@
   --text:#1c1c1e; --sub:#8e8e93; --on-accent:#fff; --accent-ink:var(--accent); --accent:#007aff; --accent-soft:color-mix(in srgb,var(--accent) 14%,var(--card));
   --danger:#ff3b30; --sat:#007aff; --sun:#ff3b30;
   --easy:#34c759; --tempo:#ff9500; --interval:#ff3b30; --long:#007aff; --race:#af52de;
+  --rest-bg:#ffefb8; --rest-ink:#8a5a00;
   --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.05);
   --font:"Pretendard Variable",Pretendard,"Noto Sans KR",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   color-scheme:light;
@@ -35,7 +36,7 @@
     --text:#f2f2f7; --sub:#8e8e93; --accent:#0a84ff;
     --danger:#ff453a; --sat:#0a84ff; --sun:#ff453a;
     --easy:#30d158; --tempo:#ff9f0a; --interval:#ff453a; --long:#0a84ff; --race:#bf5af2;
-    --shadow:none; color-scheme:dark;
+    --rest-bg:#3b3114; --rest-ink:#ffd60a; --shadow:none; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
@@ -43,7 +44,7 @@
   --text:#f2f2f7; --sub:#8e8e93; --accent:#0a84ff;
   --danger:#ff453a; --sat:#0a84ff; --sun:#ff453a;
   --easy:#30d158; --tempo:#ff9f0a; --interval:#ff453a; --long:#0a84ff; --race:#bf5af2;
-  --shadow:none; color-scheme:dark;
+  --rest-bg:#3b3114; --rest-ink:#ffd60a; --shadow:none; color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -184,6 +185,14 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
 .hbtn.av:hover{background-color:#fff;filter:brightness(.95)}
 .hero-quote{margin:0;text-wrap:balance;font-size:clamp(26px,3.6vw,44px);line-height:1.15;font-weight:700;letter-spacing:-.02em;text-shadow:0 1px 12px rgba(0,0,0,.35)}
 
+/* 휴식일 */
+.cell.rest{background:var(--rest-bg)}
+.cell.rest:hover{background:var(--rest-bg);filter:brightness(.97)}
+.cell.rest.sel{background:var(--rest-bg)}
+.rest-t{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:12px;font-weight:700;color:var(--rest-ink)}
+.pl.skip{opacity:.5;text-decoration:line-through}
+.restbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin-top:14px;border:0;border-radius:10px;background:var(--fill);font-weight:600}
+.restbtn.on{background:var(--rest-bg);color:var(--rest-ink)}
 /* 가져오기 */
 .btn:disabled{opacity:.4;cursor:default}
 #impDlg textarea{width:100%;border:0;border-radius:10px;background:var(--fill);color:var(--text);padding:10px 12px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
@@ -539,6 +548,7 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
     if(!keep&&sync&&sync.on)scheduleSync();
     return ok;
   }
+  var MOON='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
   var firstRun=!load();
   state=load()||seed();
   function ensure(){
@@ -548,6 +558,7 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
     if(state.theme.v!==2){if(state.theme.accent==='deep')state.theme.accent='blue';state.theme.v=2};
     if(typeof state.hero!=='string')state.hero='';
     if(typeof state.updatedAt!=='number')state.updatedAt=0;
+    if(!state.rest||typeof state.rest!=='object')state.rest={};
   }
   ensure();
 
@@ -580,10 +591,11 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
       for(var i=0;i<7;i++){
         var d=addDays(cur,i),k=keyOf(d),r=state.runs[k],p=state.plan[k];
         if(r)wa+=r.dist;if(p)wp+=p.dist;
-        var cls='cell'+(d.getMonth()!==view.m?' other':'')+(k===TODAY?' today':'')+(k===sel?' sel':'')+(i===5?' sat':i===6?' sun':'');
-        h+='<button type="button" class="'+cls+'" data-k="'+k+'" aria-label="'+(d.getMonth()+1)+'월 '+d.getDate()+'일"><span class="dn num">'+d.getDate()+'</span>';
+        var cls='cell'+(d.getMonth()!==view.m?' other':'')+(k===TODAY?' today':'')+(k===sel?' sel':'')+(state.rest[k]&&!r?' rest':'')+(i===5?' sat':i===6?' sun':'');
+        h+='<button type="button" class="'+cls+'" data-k="'+k+'" aria-label="'+(d.getMonth()+1)+'월 '+d.getDate()+'일'+(state.rest[k]&&!r?' 휴식일':'')+'"><span class="dn num">'+d.getDate()+'</span>';
         if(r)h+='<div class="act num"><b>'+r1(r.dist).toFixed(1)+'</b><i>km</i></div><div class="sub num">'+fmtPace(r.sec/r.dist)+'/km'+(r.hr?' · '+r.hr:'')+'</div>';
-        if(p)h+='<div class="pl num'+(r?' done':'')+'" style="--c:'+TYPES[p.type].c+'"><span class="dot"></span>'+TYPES[p.type].n+' '+p.dist+'</div>';
+        if(state.rest[k]&&!r)h+='<div class="rest-t">'+MOON+'휴식</div>';
+        if(p)h+='<div class="pl num'+(r?' done':(state.rest[k]?' skip':''))+'" style="--c:'+TYPES[p.type].c+'"><span class="dot"></span>'+TYPES[p.type].n+' '+p.dist+'</div>';
         h+='</button>';
       }
       var pct=wp?Math.min(100,Math.round(wa/wp*100)):(wa?100:0);
@@ -591,7 +603,7 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
       cur=addDays(cur,7);
     }
     $('grid').innerHTML=h;
-    $('legend').innerHTML=Object.keys(TYPES).map(function(t){return '<span><i class="dot" style="background:'+TYPES[t].c+'"></i>'+TYPES[t].n+'</span>'}).join('')+'<span>굵은 숫자 = 실제 기록, 색 칩 = 훈련 계획</span>';
+    $('legend').innerHTML=Object.keys(TYPES).map(function(t){return '<span><i class="dot" style="background:'+TYPES[t].c+'"></i>'+TYPES[t].n+'</span>'}).join('')+'<span><i class="dot" style="background:var(--rest-bg);box-shadow:inset 0 0 0 1.5px var(--rest-ink)"></i>휴식일</span><span>굵은 숫자 = 실제 기록, 색 칩 = 훈련 계획</span>';
   }
 
   /* ---------- 렌더: 입력 패널 ---------- */
@@ -599,7 +611,7 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
     var d=parseKey(sel),r=state.runs[sel],p=state.plan[sel];
     var shoeOpts=state.shoes.map(function(s){return '<option value="'+s.id+'"'+(r&&r.shoe===s.id?' selected':'')+'>'+esc(s.name)+'</option>'}).join('')+'<option value=""'+(r&&!state.shoes.some(function(s){return s.id===r.shoe})?' selected':'')+'>신발 없음</option>';
     var t=r?r.sec:0,hh=Math.floor(t/3600),mm=Math.floor(t%3600/60),ss=Math.round(t%60);
-    var html='<h2 class="num">'+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[dowIdx(d)]+'요일</h2><div class="date-sub">'+(sel===TODAY?'오늘 · ':'')+(r?'기록 있음':'아직 기록이 없습니다')+'</div>';
+    var html='<h2 class="num">'+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[dowIdx(d)]+'요일</h2><div class="date-sub">'+(sel===TODAY?'오늘 · ':'')+(r?'기록 있음':state.rest[sel]?'휴식일':'아직 기록이 없습니다')+'</div>'+(r?'':'<button type="button" class="restbtn'+(state.rest[sel]?' on':'')+'" id="restBtn" aria-pressed="'+(!!state.rest[sel])+'">'+MOON+(state.rest[sel]?'휴식일 · 눌러서 해제':'휴식일로 표시')+'</button>');
     if(p)html+='<div class="plancard" style="--c:'+TYPES[p.type].c+'"><div><div class="t num">계획 · '+TYPES[p.type].n+' '+p.dist+' km</div><div class="n">'+esc(p.note)+(p.pace?' · 목표 페이스 '+fmtPace(p.pace)+'/km':'')+'</div></div><div style="display:flex;flex-direction:column;gap:6px"><button type="button" id="fillPlan">계획값 채우기</button><button type="button" id="delPlan" style="background:transparent;color:var(--sub)">계획 삭제</button></div></div>';
     html+='<form class="form" id="runForm" autocomplete="off">'+
       '<div class="field full"><label for="fDist">거리</label><div class="inp"><input id="fDist" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="'+(r?r.dist:'')+'"><em>km</em></div></div>'+
@@ -617,6 +629,7 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
     ['fDist','fH','fM','fS'].forEach(function(id){$(id).addEventListener('input',updatePace)});
     updatePace();
     $('saveRun').onclick=saveRun;
+    if($('restBtn'))$('restBtn').onclick=function(){var on=!state.rest[sel];if(on)state.rest[sel]=1;else delete state.rest[sel];save();renderAll();toast(on?'휴식일로 표시했습니다':'휴식 표시를 해제했습니다')};
     if($('delRun'))$('delRun').onclick=function(){delete state.runs[sel];save();renderAll();toast('기록을 삭제했습니다')};
     if($('delPlan'))$('delPlan').onclick=function(){delete state.plan[sel];save();renderAll();toast('이 날의 계획을 삭제했습니다')};
     if($('fillPlan'))$('fillPlan').onclick=function(){
@@ -634,7 +647,7 @@ dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
     var d=+$('fDist').value,s=readSec();
     if(!(d>0)||!(s>0)){toast('거리와 소요시간을 입력해 주세요');return}
     state.runs[sel]={dist:d,sec:s,cad:+$('fCad').value||0,hr:+$('fHr').value||0,shoe:$('fShoe').value,memo:$('fMemo').value.trim()};
-    save();renderAll();toast('저장했습니다');
+    delete state.rest[sel];save();renderAll();toast('저장했습니다');
   }
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
@@ -869,7 +882,7 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
     else if(id==='goBackup'){$('setDlg').close();$('openBackup').click()}
     else if(id==='resetRuns'){
       askConfirm('기록을 초기화할까요?','러닝 기록과 훈련계획이 모두 삭제되며 되돌릴 수 없습니다. 러닝화와 프로필은 유지됩니다.','초기화',function(){
-        state.runs={};state.plan={};delete state.opts;save();sel=TODAY;view.y=today.getFullYear();view.m=today.getMonth();renderAll();toast('기록을 초기화했습니다');
+        state.runs={};state.plan={};state.rest={};delete state.opts;save();sel=TODAY;view.y=today.getFullYear();view.m=today.getMonth();renderAll();toast('기록을 초기화했습니다');
       });
     }
   });
@@ -913,7 +926,7 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
     else if(id==='onbSkip'){onbStep=3;renderOnb()}
     else if(id==='onbFresh'||id==='onbSample'){
       state.profile.name=(onbName||'').trim();
-      if(id==='onbFresh'){state.runs={};state.plan={};state.shoes=[];delete state.opts;sel=TODAY;view.y=today.getFullYear();view.m=today.getMonth()}
+      if(id==='onbFresh'){state.runs={};state.plan={};state.rest={};state.shoes=[];delete state.opts;sel=TODAY;view.y=today.getFullYear();view.m=today.getMonth()}
       save();renderHero();renderAll();endOnb();
       toast(id==='onbFresh'?'Run Log를 시작합니다':'샘플 데이터로 시작합니다');
     }
@@ -981,7 +994,7 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
       getToken(true,function(err){if(err)return;upload(fid,true).catch(function(){toast('저장하지 못했습니다')})});
     });
   }
-  function contentKey(o){return JSON.stringify([o.runs,o.plan,o.shoes,o.profile,o.theme,o.hero])}
+  function contentKey(o){return JSON.stringify([o.runs,o.plan,o.rest,o.shoes,o.profile,o.theme,o.hero])}
   function decide(fid,rem,manual){
     if(!validRemote(rem))throw new Error('format');
     var first=sync.base==null,base=sync.base||0,lu=state.updatedAt||0,ru=rem.updatedAt||0,lc=lu!==base,rc=ru!==base;
@@ -1089,7 +1102,7 @@ function renderAll(){renderStats();renderGrid();renderPanel();renderShoes()}
     impItems.forEach(function(it){
       var ex=state.runs[it.date];if(ex&&!ow)return;
       state.runs[it.date]={dist:it.dist,sec:it.sec,cad:it.cad||(ex?ex.cad:0)||0,hr:it.hr||(ex?ex.hr:0)||0,shoe:ex?ex.shoe:shoe,memo:ex&&ex.memo?ex.memo:'운동 앱에서 가져옴'};
-      n++;if(it.date>last)last=it.date;
+      delete state.rest[it.date];n++;if(it.date>last)last=it.date;
     });
     if(!n)return;
     if(!save())toast('저장 공간이 부족합니다');
